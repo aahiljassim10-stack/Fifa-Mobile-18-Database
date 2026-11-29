@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>FIFA Mobile 18 Database</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">18</div><div><b>FIFA MOBILE</b><small>SEASON 2 DATABASE</small></div></div>
+    <div class="side-label">DATABASE</div>
+    <button class="nav active" data-tab="all"><span>▦</span> All players <i id="allCount">—</i></button>
+    <button class="nav" data-tab="base"><span>◈</span> Base cards</button>
+    <button class="nav" data-tab="event"><span>✦</span> Event cards</button>
+    <div class="side-label">QUICK FILTERS</div>
+    <button class="nav quick" data-rarity="Master Rare">✧ Master Rare</button>
+    <button class="nav quick" data-rarity="Epic Rare">✧ Epic Rare</button>
+    <button class="nav quick" data-rarity="Gold Rare">✧ Gold Rare</button>
+    <button class="nav quick" data-rarity="Silver Rare">✧ Silver Rare</button>
+    <button class="nav quick" data-rarity="Bronze Rare">✧ Bronze Rare</button>
+    <div class="sidebar-bottom"><div class="live-dot"></div> COMMUNITY DATABASE <small>Unofficial fan project</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="crumb">DATABASE <span>/</span> <b>PLAYER INDEX</b></div><div class="top-right"><span class="season-pill">● SEASON 2</span><span class="avatar">FM</span></div></header>
+    <section class="hero"><div><div class="eyebrow"><span></span> THE CLASSIC ERA</div><h1>PLAYER <em>DATABASE</em></h1><p>Explore the complete FIFA Mobile 18 Season 2 card collection.</p></div><div class="hero-stat"><strong id="heroCount">13,885+</strong><span>BASE + EVENT CARDS</span></div></section>
+    <section class="toolbar">
+      <div class="search-wrap"><span>⌕</span><input id="search" placeholder="Search player, club or FIFA ID..." autocomplete="off"><kbd>/</kbd></div>
+      <select id="position"><option value="">All positions</option></select>
+      <select id="rarity"><option value="">All rarities</option></select>
+      <select id="sort"><option value="ovr-desc">OVR: High to low</option><option value="ovr-asc">OVR: Low to high</option><option value="name-asc">Name: A to Z</option><option value="name-desc">Name: Z to A</option></select>
+    </section>
+    <section class="results-head"><div><b id="resultTitle">ALL PLAYERS</b><span id="resultSub">Loading collection...</span></div><div class="view-switch"><button class="selected" id="gridView" title="Grid view">▦</button><button id="listView" title="List view">☷</button></div></section>
+    <div id="grid" class="player-grid"><div class="loading">Loading FIFA Mobile 18 collection…</div></div>
+    <div class="pagination"><button id="prev">← PREVIOUS</button><span id="pageInfo">PAGE 1</span><button id="next">NEXT →</button></div>
+    <footer>FIFA MOBILE 18 DATABASE <span>•</span> Independent fan-made reference. Not affiliated with EA SPORTS or RenderZ.</footer>
+  </main>
+</div>
+<div class="modal-backdrop" id="modal"><div class="modal"><button class="close" id="close">×</button><div id="modalContent"></div></div></div>
+<script src="app.js"></script>
+</body></html>

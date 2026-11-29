@@ -133,18 +133,3 @@
       restoreDatabase();
     }
   });
-
-  const panel=$('#fm18FeaturePanel');
-  if(panel){
-    new MutationObserver(()=>{
-      const head=panel.querySelector('.fx-head');
-      if(!head||head.querySelector('#fm18BackToDatabase'))return;
-      const back=document.createElement('button');
-      back.id='fm18BackToDatabase';
-      back.type='button';
-      back.textContent='← Back to Database';
-      back.style.cssText='padding:9px 14px;border-radius:9px;border:1px solid var(--border,#555);background:transparent;color:inherit;cursor:pointer;margin:8px 0';
-      head.prepend(back);
-    }).observe(panel,{childList:true,subtree:true});
-  }
-})();

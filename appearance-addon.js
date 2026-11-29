@@ -111,3 +111,40 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();
+/* FM18 FIX: return-to-database navigation */
+(()=>{
+  const $=s=>document.querySelector(s);
+
+  function restoreDatabase(){
+    ['.toolbar','.results-head','#grid','.pagination'].forEach(s=>{
+      const e=$(s);
+      if(e)e.style.display='';
+    });
+    const p=$('#fm18FeaturePanel');
+    if(p)p.style.display='none';
+    document.querySelectorAll('[data-fx]').forEach(b=>b.classList.remove('active'));
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#fm18BackToDatabase');
+    if(b){
+      e.preventDefault();
+      restoreDatabase();
+    }
+  });
+
+  const panel=$('#fm18FeaturePanel');
+  if(panel){
+    new MutationObserver(()=>{
+      const head=panel.querySelector('.fx-head');
+      if(!head||head.querySelector('#fm18BackToDatabase'))return;
+      const back=document.createElement('button');
+      back.id='fm18BackToDatabase';
+      back.type='button';
+      back.textContent='← Back to Database';
+      back.style.cssText='padding:9px 14px;border-radius:9px;border:1px solid var(--border,#555);background:transparent;color:inherit;cursor:pointer;margin:8px 0';
+      head.prepend(back);
+    }).observe(panel,{childList:true,subtree:true});
+  }
+})();

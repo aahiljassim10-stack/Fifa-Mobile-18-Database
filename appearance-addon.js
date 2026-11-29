@@ -8,7 +8,8 @@
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=Roboto:wght@400;500;700;900&display=swap');
     .appearance-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .appearance-controls select{height:34px;max-width:150px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:0 9px;font:11px var(--site-font,Inter,Arial,sans-serif)}
+    .appearance-controls select,.appearance-controls button{height:34px;max-width:150px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:0 9px;font:11px var(--site-font,Inter,Arial,sans-serif)}
+    .appearance-controls button{cursor:pointer;font-weight:700}
     body{font-family:var(--site-font,Inter,Arial,sans-serif)}
     body[data-theme="original"]{--bg:#101820;--panel:#202d38;--panel2:#293945;--line:#465966;--muted:#b4c0c9;--text:#f3f5f5;--cyan:#e7bd55;--gold:#e7bd55;background:var(--bg)}
     body[data-theme="original"] .sidebar{background:#17232d;border-color:#465966}
@@ -32,7 +33,7 @@
     body[data-theme="light"] .modal{background:#fff;border-color:#cbd5df}
     body[data-theme="light"] .stat{border-color:#d5dee8;color:#526174}
     body[data-theme="light"] .stat b{color:#172333}
-    @media(max-width:520px){.appearance-controls{gap:5px}.appearance-controls select{max-width:125px;font-size:10px}}
+    @media(max-width:520px){.appearance-controls{gap:5px}.appearance-controls select,.appearance-controls button{max-width:125px;font-size:10px}}
   `;
   const style = document.createElement("style");
   style.textContent = css;
@@ -56,12 +57,14 @@
         <option value="rajdhani">Rajdhani</option>
       </select>`;
     top.prepend(wrap);
+
     const theme = document.getElementById("fm18Theme");
     const font = document.getElementById("fm18Font");
     const savedTheme = localStorage.getItem("fm18-theme") || "original";
     const savedFont = localStorage.getItem("fm18-font") || "inter";
     theme.value = ["original","modern","light"].includes(savedTheme) ? savedTheme : "original";
     font.value = fonts[savedFont] ? savedFont : "inter";
+
     function applyTheme(value) {
       document.body.dataset.theme = value;
       localStorage.setItem("fm18-theme", value);
@@ -76,7 +79,35 @@
     font.addEventListener("change", () => applyFont(font.value));
     applyTheme(theme.value);
     applyFont(font.value);
+
+    // Theme music starts only when a visitor presses the music button.
+    const audio = new Audio("assets/FIFA-MOBILE-18-SnapYT.App.mp3");
+    audio.loop = true;
+    audio.preload = "none";
+    const music = document.createElement("button");
+    music.id = "fm18MusicToggle";
+    music.type = "button";
+    music.textContent = "♫ Play music";
+    music.setAttribute("aria-pressed", "false");
+    music.addEventListener("click", async () => {
+      if (audio.paused) {
+        try {
+          await audio.play();
+          music.textContent = "♫ Pause music";
+          music.setAttribute("aria-pressed", "true");
+        } catch (err) {
+          music.textContent = "Music unavailable";
+          console.error("FM18 theme music could not play:", err);
+        }
+      } else {
+        audio.pause();
+        music.textContent = "♫ Play music";
+        music.setAttribute("aria-pressed", "false");
+      }
+    });
+    wrap.appendChild(music);
   }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();

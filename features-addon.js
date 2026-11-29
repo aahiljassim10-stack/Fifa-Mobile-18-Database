@@ -1,62 +1,287 @@
 (() => {
 "use strict";
-const $=s=>document.querySelector(s), db=()=>typeof players!=="undefined"&&Array.isArray(players)?players:[];
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem("fm18x-"+k))??d}catch{return d}},set=(k,v)=>localStorage.setItem("fm18x-"+k,JSON.stringify(v));
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const byId=id=>db().find(p=>String(p.id)===String(id)), label=p=>p.name+" · "+(p.ovr??"?")+" OVR · "+(p.pos||"?");
-const img=p=>p&&p.card?'<img loading="lazy" style="width:48px;height:60px;object-fit:contain" src="'+esc(String(p.card).replace(/\.png$/i,'.webp'))+'">':'';
-const names=()=>db().slice().sort((a,b)=>(b.ovr||0)-(a.ovr||0)).slice(0,2200).map(p=>'<option value="'+esc(p.name)+'">'+esc(label(p))+'</option>').join("");
-const css="#fm18FeatureNav{margin-top:12px}#fm18FeaturePanel{display:none;padding:22px 0 35px}#fm18FeaturePanel.active{display:block}.fx-head{margin-bottom:18px}.fx-head h2{font:800 25px 'Barlow Condensed';margin:0 0 5px}.fx-muted{font-size:11px;color:var(--muted,#8793a8)}.fx-card{background:var(--panel,#101827);border:1px solid var(--line,#253146);border-radius:9px;padding:14px;margin-bottom:12px}.fx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.fx-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.fx-btn,.fx-input,.fx-select{background:var(--panel2,#151f30);border:1px solid var(--line,#253146);color:var(--text,#eef3fb);border-radius:7px;padding:9px 11px;font:11px Inter,Arial;min-height:36px}.fx-btn{cursor:pointer;font-weight:700}.fx-btn.primary{color:var(--cyan,#52d6e8);border-color:var(--cyan,#52d6e8)}.fx-input,.fx-select{width:100%;min-width:0}.fx-player{display:flex;gap:10px;align-items:center}.fx-player b{display:block;font-size:11px}.fx-player small{display:block;color:var(--muted,#8793a8);font-size:10px}.fx-table{width:100%;border-collapse:collapse;font-size:11px}.fx-table td,.fx-table th{padding:8px;border-bottom:1px solid var(--line);text-align:left}.fx-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.fx-slot{background:#142337aa;border:1px dashed #52647a;border-radius:8px;padding:8px;text-align:center}.fx-slot strong{font:800 18px 'Barlow Condensed';color:var(--cyan)}.fx-slot input{width:100%;background:transparent;border:0;border-bottom:1px solid #52647a;color:var(--text);font-size:10px;padding:6px 0;outline:none}.fx-tile{padding:16px;border-radius:9px;background:linear-gradient(135deg,#1b3547,#182338);border:1px solid #3b566b;cursor:pointer}.fx-tile b{display:block;font:800 17px 'Barlow Condensed';margin-bottom:5px}.fx-tile span{font-size:10px;color:#b5c5d4}.fx-bg{height:85px;border-radius:8px;margin-bottom:7px;border:1px solid var(--line)}@media(max-width:600px){.fx-slots{grid-template-columns:repeat(2,1fr)}}";
-const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
-const nav=document.createElement("div");nav.id="fm18FeatureNav";nav.innerHTML='<div class="side-label">FM18 TOOLS</div>'+[['home','⌂','Home hub'],['compare','⇄','Compare players'],['favorites','☆','Favourites'],['squad','⚽','Squad builder'],['events','✦','Events archive'],['filters','☷','Advanced filters'],['rarities','◇','Card gallery'],['calculator','＋','OVR calculator'],['random','⚄','Random player'],['recent','◷','Recently viewed'],['settings','⚙','Customise site'],['value','¤','Value editor']].map(x=>'<button class="nav fx-nav" data-fx="'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+'</button>').join("");$(".sidebar").appendChild(nav);
-const panel=document.createElement("section");panel.id="fm18FeaturePanel";$(".main").insertBefore(panel,$(".toolbar"));
-const titles={home:"FM18 HOME HUB",compare:"PLAYER COMPARISON",favorites:"FAVOURITE PLAYERS",squad:"SQUAD BUILDER",events:"EVENTS ARCHIVE",filters:"ADVANCED FILTERS",rarities:"CARD RARITY GALLERY",calculator:"OVR CALCULATOR",random:"RANDOM PLAYER",recent:"RECENTLY VIEWED",settings:"CUSTOMISE YOUR FM18",value:"PLAYER VALUE EDITOR"};
-let current="home",compareIds=get("compare",[]),squad=get("squad",{});
-function layout(sub,html){panel.innerHTML='<div class="fx-head"><h2>'+titles[current]+'</h2><div class="fx-muted">'+sub+'</div></div>'+html;}
-function show(name){current=name;panel.classList.add("active");[".toolbar",".results-head","#grid",".pagination"].forEach(s=>{if($(s))$(s).style.display="none"});document.querySelectorAll(".fx-nav").forEach(b=>b.classList.toggle("active",b.dataset.fx===name));render();}
-function tile(name,title,desc){return '<div class="fx-tile" data-go="'+name+'"><b>'+title+'</b><span>'+desc+'</span></div>'}
-function home(){layout("Your classic FIFA Mobile 18 command centre.",'<div class="fx-card"><div class="fx-muted">PLAYERS IN DATABASE</div><div style="font:900 38px Barlow Condensed;color:var(--cyan)">'+db().length.toLocaleString()+'</div></div><div class="fx-grid">'+tile("compare","Compare players","Compare two cards")+tile("squad","Squad builder","Build an XI")+tile("events","Events archive","Browse old event cards")+tile("favorites","Favourites","Your saved players")+tile("filters","Advanced filters","Find specific cards")+tile("rarities","Card gallery","Browse card rarities")+tile("calculator","OVR calculator","Estimate average rating")+tile("random","Random player","Discover a player")+'</div>');panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));}
-function compare(){const chosen=compareIds.map(byId).filter(Boolean);layout("Type two exact player names. Suggestions appear as you type.",'<div class="fx-card fx-grid"><div><label class="fx-muted">PLAYER 1</label><input class="fx-input" id="c1" list="fxNames" value="'+esc(chosen[0]?.name||"")+'"></div><div><label class="fx-muted">PLAYER 2</label><input class="fx-input" id="c2" list="fxNames" value="'+esc(chosen[1]?.name||"")+'"></div></div><datalist id="fxNames">'+names()+'</datalist><button class="fx-btn primary" id="doCompare">Compare</button><div id="compareOut" style="margin-top:12px"></div>');$("#doCompare").onclick=()=>{const a=db().find(p=>p.name.toLowerCase()===$("#c1").value.trim().toLowerCase()),b=db().find(p=>p.name.toLowerCase()===$("#c2").value.trim().toLowerCase());if(!a||!b){$("#compareOut").textContent="Choose two exact player names from the suggestions.";return;}compareIds=[a.id,b.id];set("compare",compareIds);const ks=["ovr","pace","shooting","passing","dribbling","defending","physical"];$("#compareOut").innerHTML='<div class="fx-card fx-grid">'+[a,b].map(p=>'<div class="fx-player">'+img(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div></div>').join("")+'</div><div class="fx-card"><table class="fx-table"><tr><th>STAT</th><th>'+esc(a.name)+'</th><th>'+esc(b.name)+'</th></tr>'+ks.map(k=>'<tr><td>'+k.toUpperCase()+'</td><td>'+esc(k==="ovr"?a.ovr:a.stats?.[k]??"—")+'</td><td>'+esc(k==="ovr"?b.ovr:b.stats?.[k]??"—")+'</td></tr>').join("")+'</table></div>';};}
-function favorites(){const list=get("favorites",[]).map(byId).filter(Boolean);layout(list.length+" saved players. Stored in this browser.",'<div class="fx-grid">'+(list.length?list.map(p=>'<div class="fx-card fx-player">'+img(p)+'<div style="flex:1"><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div><button class="fx-btn" data-rm="'+esc(p.id)+'">Remove</button></div>').join(""):'<div class="fx-card fx-muted">No favourites yet. Open a player card and add it to favourites.</div>')+'</div>');panel.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{set("favorites",get("favorites",[]).filter(id=>String(id)!==b.dataset.rm));favorites();});}
-const forms={"4-3-3":["GK","LB","CB","CB","RB","CM","CM","CM","LW","ST","RW"],"4-4-2":["GK","LB","CB","CB","RB","LM","CM","CM","RM","ST","ST"],"4-2-3-1":["GK","LB","CB","CB","RB","CDM","CDM","LM","CAM","RM","ST"],"3-5-2":["GK","CB","CB","CB","LM","CM","CDM","CM","RM","ST","ST"]};
-function squadPage(){const f=get("formation","4-3-3"),slots=forms[f]||forms["4-3-3"];layout("Choose a formation and enter exact player names. Your squad saves automatically.",'<div class="fx-card fx-row"><select id="formation" class="fx-select" style="width:160px">'+Object.keys(forms).map(x=>'<option '+(x===f?'selected':'')+'>'+x+'</option>').join("")+'</select><button class="fx-btn" id="clearSquad">Clear squad</button></div><datalist id="squadNames">'+names()+'</datalist><div class="fx-slots">'+slots.map((pos,i)=>{const p=byId(squad[i]);return '<div class="fx-slot"><strong>'+pos+'</strong><input list="squadNames" data-slot="'+i+'" placeholder="Player name" value="'+esc(p?.name||"")+'"><small>'+(p?esc(p.ovr+" OVR"):"Empty")+'</small></div>';}).join("")+'</div><div class="fx-card" style="margin-top:12px" id="squadAvg">Squad average: —</div>');$("#formation").onchange=()=>{set("formation",$("#formation").value);squad={};set("squad",squad);squadPage();};panel.querySelectorAll("[data-slot]").forEach(inp=>inp.onchange=()=>{const p=db().find(x=>x.name.toLowerCase()===inp.value.trim().toLowerCase());if(p)squad[inp.dataset.slot]=p.id;else delete squad[inp.dataset.slot];set("squad",squad);inp.nextElementSibling.textContent=p?p.ovr+" OVR":"No match";rating();});$("#clearSquad").onclick=()=>{squad={};set("squad",squad);squadPage();};rating();}
-function rating(){const list=Object.values(squad).map(byId).filter(Boolean),avg=list.length?Math.round(list.reduce((n,p)=>n+(p.ovr||0),0)/list.length):"—";if($("#squadAvg"))$("#squadAvg").textContent="Squad average: "+avg+" · "+list.length+"/11 players";}
-function events(){const g={};db().forEach(p=>{if(p.event)g[p.event]=(g[p.event]||0)+1});const entries=Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0]));layout(entries.length+" events found in the database.",'<div class="fx-grid">'+(entries.length?entries.map(([n,c])=>'<div class="fx-card"><b>'+esc(n)+'</b><p class="fx-muted">'+c+' cards</p><button class="fx-btn" data-event="'+esc(n)+'">View cards</button></div>').join(""):'<div class="fx-card fx-muted">No event field was found in this dataset.</div>')+'</div><div id="eventOut" class="fx-grid" style="margin-top:12px"></div>');panel.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>{$("#eventOut").innerHTML=db().filter(p=>p.event===b.dataset.event).slice(0,100).map(p=>'<div class="fx-card fx-player">'+img(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div></div>').join("")});}
-function filters(){const keys=["event","club","nation","boost","pos","rarity"];layout("Filter by event, club, nation, skill boost, position, rarity and OVR range.",'<div class="fx-card fx-grid">'+keys.map(k=>'<div><label class="fx-muted">'+k.toUpperCase()+'</label><select class="fx-select" id="f_'+k+'"><option value="">Any</option>'+[...new Set(db().map(p=>p[k]).filter(Boolean))].sort().map(v=>'<option>'+esc(v)+'</option>').join("")+'</select></div>').join("")+'<div><label class="fx-muted">MIN OVR</label><input class="fx-input" type="number" id="f_min"></div><div><label class="fx-muted">MAX OVR</label><input class="fx-input" type="number" id="f_max"></div></div><div class="fx-row"><button class="fx-btn primary" id="runFilters">Apply filters</button><button class="fx-btn" id="resetFilters">Reset</button></div><div id="filterOut" class="fx-grid" style="margin-top:12px"></div>');$("#runFilters").onclick=()=>{const r=db().filter(p=>keys.every(k=>!$("#f_"+k).value||String(p[k]||"")===$("#f_"+k).value)&&(!$("#f_min").value||(p.ovr||0)>=+$("#f_min").value)&&(!$("#f_max").value||(p.ovr||0)<=+$("#f_max").value));$("#filterOut").innerHTML='<div class="fx-muted" style="grid-column:1/-1">'+r.length.toLocaleString()+' matches · showing first 100</div>'+r.slice(0,100).map(p=>'<div class="fx-card fx-player">'+img(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div></div>').join("")};$("#resetFilters").onclick=()=>{panel.querySelectorAll("select,input").forEach(e=>e.value="");$("#filterOut").innerHTML="";};}
-function rarities(){const g={};db().forEach(p=>{const k=p.rarity||"Unspecified";g[k]=(g[k]||0)+1});layout("Browse player cards by rarity.",'<div class="fx-grid">'+Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([n,c])=>'<div class="fx-card"><b>'+esc(n)+'</b><p class="fx-muted">'+c.toLocaleString()+' cards</p><button class="fx-btn" data-rarity="'+esc(n)+'">Browse</button></div>').join("")+'</div><div id="rarityOut" class="fx-grid" style="margin-top:12px"></div>');panel.querySelectorAll("[data-rarity]").forEach(b=>b.onclick=()=>{$("#rarityOut").innerHTML=db().filter(p=>(p.rarity||"Unspecified")===b.dataset.rarity).slice(0,100).map(p=>'<div class="fx-card fx-player">'+img(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div></div>').join("")});}
-function calculator(){const ks=["pace","shooting","passing","dribbling","defending","physical"];layout("Enter attribute ratings to calculate their average. This is an estimate, not EA's official OVR formula.",'<div class="fx-card fx-grid">'+ks.map(k=>'<div><label class="fx-muted">'+k.toUpperCase()+'</label><input class="fx-input" type="number" min="1" max="200" id="s_'+k+'" placeholder="Rating"></div>').join("")+'</div><div class="fx-card"><div class="fx-muted">ESTIMATED AVERAGE</div><div id="calcResult" style="font:900 38px Barlow Condensed;color:var(--cyan)">—</div><button class="fx-btn primary" id="calc">Calculate</button> <button class="fx-btn" id="calcClear">Clear</button></div>');$("#calc").onclick=()=>{const v=ks.map(k=>$("#s_"+k).value).filter(x=>x!=="").map(Number);$("#calcResult").textContent=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length)+" OVR (estimate)":"Enter at least one stat"};$("#calcClear").onclick=()=>{ks.forEach(k=>$("#s_"+k).value="");$("#calcResult").textContent="—"};}
-function random(){layout("Pick a random player from the complete database.",'<div class="fx-card" style="text-align:center"><div id="randomOut" style="min-height:90px;display:flex;align-items:center;justify-content:center" class="fx-muted">Press the button to discover a player.</div><button class="fx-btn primary" id="pickRandom">Pick random player</button></div>');$("#pickRandom").onclick=()=>{const p=db()[Math.floor(Math.random()*db().length)];if(p)$("#randomOut").innerHTML='<div class="fx-player">'+img(p)+'<div style="text-align:left"><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'<br>'+esc(p.event||p.rarity||"")+'</small></div></div>'};}
-function recent(){const list=get("recent",[]).map(byId).filter(Boolean);layout(list.length+" recently viewed cards.",'<div class="fx-grid">'+(list.length?list.map(p=>'<div class="fx-card fx-player">'+img(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(label(p))+'</small></div></div>').join(""):'<div class="fx-card fx-muted">Open player cards to build your history.</div>')+'</div><button class="fx-btn" id="clearRecent">Clear history</button>');$("#clearRecent").onclick=()=>{set("recent",[]);recent()};}
-const bgmap={night:"radial-gradient(circle at 50% 100%,#25445a,#08101d 70%)",sunset:"linear-gradient(135deg,#75432f,#18243b 70%)",pitch:"linear-gradient(180deg,#172c3b,#174b37)",tunnel:"linear-gradient(135deg,#333d4a,#10151e)"};
-function applyBg(){document.body.style.backgroundImage=bgmap[get("stadium","night")];document.body.style.backgroundAttachment="fixed";}
-function settings(){const bg=get("stadium","night"),sound=get("sound",false);layout("Choose a stadium-inspired background and optional interface sound effects.",'<div class="fx-card"><b>Stadium backgrounds</b><div class="fx-grid" style="margin-top:12px">'+Object.keys(bgmap).map(k=>'<div><div class="fx-bg" style="background:'+bgmap[k]+'"></div><button class="fx-btn '+(bg===k?'primary':'')+'" data-bg="'+k+'">'+k+'</button></div>').join("")+'</div></div><div class="fx-card"><b>Home screen layout</b><p class="fx-muted">Choose how compact the main feature hub looks.</p><button class="fx-btn" id="homeClassic">Classic</button> <button class="fx-btn" id="homeCompact">Compact</button></div><div class="fx-card"><b>Sound effects</b><p class="fx-muted">Optional short interface sounds. Theme music is controlled separately.</p><button class="fx-btn" id="soundToggle">Sound effects: '+(sound?"ON":"OFF")+'</button></div><div class="fx-card"><b>Reset tool data</b><p class="fx-muted">This clears favourites, squad, recent history and custom preferences on this browser.</p><button class="fx-btn" id="resetTools">Reset FM18 tool preferences</button></div>');panel.querySelectorAll("[data-bg]").forEach(b=>b.onclick=()=>{set("stadium",b.dataset.bg);settings();applyBg()});$("#homeClassic").onclick=()=>{set("homeLayout","classic");document.body.classList.remove("fx-compact");};$("#homeCompact").onclick=()=>{set("homeLayout","compact");document.body.classList.add("fx-compact");};$("#soundToggle").onclick=()=>{set("sound",!get("sound",false));settings()};$("#resetTools").onclick=()=>{if(confirm("Reset saved FM18 tool preferences on this device?")){["favorites","squad","recent","stadium","sound","formation","compare"].forEach(k=>localStorage.removeItem("fm18x-"+k));squad={};settings();applyBg()}};}
 
-function valueEditor(){const vals=get("values",{});layout("Add your own estimated player values. These are personal notes, not official market prices.",'<div class="fx-card"><label class="fx-muted">PLAYER NAME</label><input class="fx-input" id="valueName" list="valueNames" placeholder="Search player"><datalist id="valueNames">'+names()+'</datalist><label class="fx-muted" style="display:block;margin-top:12px">ESTIMATED VALUE / NOTES</label><input class="fx-input" id="valueAmount" placeholder="Example: 250,000 coins or personal note"><button class="fx-btn primary" id="saveValue" style="margin-top:12px">Save value</button></div><div id="valueList" class="fx-grid"></div>');function draw(){const entries=Object.entries(get("values",{}));$("#valueList").innerHTML=entries.length?entries.map(([id,v])=>{const p=byId(id);return '<div class="fx-card"><b>'+esc(p?.name||("Player "+id))+'</b><p class="fx-muted">'+esc(v)+'</p><button class="fx-btn" data-delvalue="'+esc(id)+'">Remove</button></div>'}).join(""):'<div class="fx-card fx-muted">No custom values saved yet.</div>';panel.querySelectorAll("[data-delvalue]").forEach(b=>b.onclick=()=>{const a=get("values",{});delete a[b.dataset.delvalue];set("values",a);draw()});}$("#saveValue").onclick=()=>{const p=db().find(x=>x.name.toLowerCase()===$("#valueName").value.trim().toLowerCase()),v=$("#valueAmount").value.trim();if(!p||!v){alert("Choose an exact player name and enter a value or note.");return;}const a=get("values",{});a[p.id]=v;set("values",a);$("#valueAmount").value="";draw()};draw();}
+const $ = s => document.querySelector(s);
+const db = () => typeof players !== "undefined" && Array.isArray(players) ? players : [];
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem("fm18x-" + key)) ?? fallback; }
+  catch { return fallback; }
+};
+const save = (key, value) => localStorage.setItem("fm18x-" + key, JSON.stringify(value));
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[c]));
+const findPlayer = id => db().find(p => String(p.id) === String(id));
+const playerInfo = p => `${p.name} · ${p.ovr ?? "?"} OVR · ${p.pos ?? "?"}`;
+const playerImage = p => p?.card
+  ? `<img src="${esc(p.card)}" alt="" loading="lazy" style="width:48px;height:62px;object-fit:contain">`
+  : "";
+const playerCard = p => `<div class="fx-card fx-player">${playerImage(p)}<div><b>${esc(p.name)}</b><small>${esc(playerInfo(p))}</small></div></div>`;
 
-const renderers={home,compare,favorites,squad:squadPage,events,filters,rarities,calculator,random,recent,settings,value:valueEditor};
-function render(){if(!db().length){layout("Waiting for players.json to load.",'<div class="fx-card fx-muted">The tools will become available once the database loads.</div>');return}(renderers[current]||home)();}
-nav.addEventListener("click",e=>{const b=e.target.closest("[data-fx]");if(b)show(b.dataset.fx)});
-const mc=$("#modalContent");
-function modalActions(){if(!$("#modal")?.classList.contains("show"))return;const h=mc?.querySelector("h2");if(!h||mc.querySelector(".fx-modal-actions"))return;const p=db().find(x=>x.name===h.textContent);if(!p)return;let rec=get("recent",[]).filter(id=>String(id)!==String(p.id));rec.unshift(p.id);set("recent",rec.slice(0,30));const box=document.createElement("div");box.className="fx-modal-actions fx-row";box.style.marginTop="14px";box.innerHTML='<button class="fx-btn primary" id="modalFav">'+(get("favorites",[]).some(id=>String(id)===String(p.id))?"★ Remove favourite":"☆ Add to favourites")+'</button><button class="fx-btn" id="modalCompare">Add to comparison</button>';mc.querySelector(".detail>div:last-child")?.appendChild(box);$("#modalFav").onclick=()=>{let a=get("favorites",[]);a=a.some(id=>String(id)===String(p.id))?a.filter(id=>String(id)!==String(p.id)):[p.id,...a];set("favorites",a);$("#modalFav").textContent=a.some(id=>String(id)===String(p.id))?"★ Remove favourite":"☆ Add to favourites"};$("#modalCompare").onclick=()=>{compareIds=[...compareIds.filter(id=>String(id)!==String(p.id)),p.id].slice(-2);set("compare",compareIds);$("#modalCompare").textContent="Added to comparison"};}
-if(mc)new MutationObserver(modalActions).observe(mc,{childList:true,subtree:true});
-document.addEventListener("click",e=>{if(get("sound",false)&&e.target.closest("button")){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=520;g.gain.setValueAtTime(.02,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.06);o.start();o.stop(c.currentTime+.06);o.onended=()=>c.close()}}catch{}}});
-applyBg();
-const loader=document.createElement("div");loader.id="fm18IntroLoader";loader.innerHTML='<div style="font:900 68px Barlow Condensed;color:#e7bd55;letter-spacing:3px">FIFA <span style="color:white">MOBILE</span> 18</div><div style="font:700 10px Inter;letter-spacing:4px;color:#c5d0dc;margin-top:8px">THE CLASSIC ERA</div><div style="height:3px;width:180px;background:#33485b;margin:24px auto 0;overflow:hidden"><div style="height:100%;width:40%;background:#e7bd55;animation:fm18load 1.1s ease-in-out infinite alternate"></div></div>';
-loader.style.cssText="position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 45%,#263b4b,#080d18 68%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .35s";
-const loadStyle=document.createElement("style");loadStyle.textContent="@keyframes fm18load{from{transform:translateX(-70px)}to{transform:translateX(110px)}}";document.head.appendChild(loadStyle);document.body.appendChild(loader);
-show("home");const wait=setInterval(()=>{if(db().length){clearInterval(wait);render();setTimeout(()=>{loader.style.opacity="0";setTimeout(()=>loader.remove(),400)},650)}},250);
-})();
- const panel=$('#fm18FeaturePanel');
-  if(panel){
-    new MutationObserver(()=>{
-      const head=panel.querySelector('.fx-head');
-      if(!head||head.querySelector('#fm18BackToDatabase'))return;
-      const back=document.createElement('button');
-      back.id='fm18BackToDatabase';
-      back.type='button';
-      back.textContent='← Back to Database';
-      back.style.cssText='padding:9px 14px;border-radius:9px;border:1px solid var(--border,#555);background:transparent;color:inherit;cursor:pointer;margin:8px 0';
-      head.prepend(back);
-    }).observe(panel,{childList:true,subtree:true});
+const style = document.createElement("style");
+style.textContent = `
+#fm18FeatureNav{margin-top:14px}
+#fm18FeaturePanel{display:none;padding:20px 0 36px}
+#fm18FeaturePanel.active{display:block}
+.fx-head{margin-bottom:18px}.fx-head h2{font-size:25px;margin:0 0 5px}
+.fx-muted{font-size:11px;color:var(--muted,#8995a8)}
+.fx-card{background:var(--panel,#101827);border:1px solid var(--line,#253146);border-radius:10px;padding:14px;margin-bottom:12px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.fx-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.fx-btn,.fx-input,.fx-select{box-sizing:border-box;background:var(--panel2,#151f30);border:1px solid var(--line,#253146);color:var(--text,#eef3fb);border-radius:7px;padding:10px;font:12px Arial;min-height:38px}
+.fx-btn{cursor:pointer;font-weight:700}.fx-btn.primary{border-color:var(--cyan,#52d6e8);color:var(--cyan,#52d6e8)}
+.fx-input,.fx-select{width:100%;min-width:0}.fx-player{display:flex;align-items:center;gap:10px}
+.fx-player b{display:block;font-size:12px}.fx-player small{display:block;font-size:10px;color:var(--muted,#8995a8)}
+.fx-tile{padding:16px;border:1px solid var(--line,#253146);border-radius:9px;cursor:pointer;background:var(--panel,#101827)}
+.fx-tile b{display:block;font-size:16px;margin-bottom:5px}.fx-tile span{font-size:11px;color:var(--muted,#8995a8)}
+.fx-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fx-slot{padding:9px;text-align:center;border:1px dashed #52647a;border-radius:8px}
+.fx-slot strong{display:block;color:var(--cyan,#52d6e8);font-size:17px}
+.fx-slot input{width:100%;box-sizing:border-box;background:transparent;color:var(--text,#fff);border:0;border-bottom:1px solid #52647a;padding:7px 0;font-size:10px;outline:none}
+.fx-table{width:100%;border-collapse:collapse;font-size:11px}.fx-table td,.fx-table th{padding:8px;border-bottom:1px solid var(--line,#253146);text-align:left}
+@media(max-width:600px){.fx-slots{grid-template-columns:repeat(2,1fr)}}
+`;
+document.head.appendChild(style);
+
+const nav = document.createElement("div");
+nav.id = "fm18FeatureNav";
+nav.innerHTML = `<div class="side-label">FM18 TOOLS</div>` + [
+  ["home","⌂","Home hub"],["all","▦","All players"],["compare","⇄","Compare players"],
+  ["favorites","☆","Favourites"],["squad","⚽","Squad builder"],["events","✦","Events archive"],
+  ["filters","☷","Advanced filters"],["calculator","＋","OVR calculator"],
+  ["random","⚄","Random player"],["recent","◷","Recently viewed"]
+].map(([id,icon,label]) => `<button class="nav fx-nav" data-fx="${id}"><span>${icon}</span>${label}</button>`).join("");
+
+const sidebar = $(".sidebar");
+if (sidebar) sidebar.appendChild(nav);
+const panel = document.createElement("section");
+panel.id = "fm18FeaturePanel";
+const main = $(".main");
+if (main) main.insertBefore(panel, $(".toolbar"));
+
+const titles = {
+  home:"FM18 HOME HUB", all:"ALL PLAYERS", compare:"PLAYER COMPARISON",
+  favorites:"FAVOURITE PLAYERS", squad:"SQUAD BUILDER", events:"EVENTS ARCHIVE",
+  filters:"ADVANCED FILTERS", calculator:"OVR CALCULATOR",
+  random:"RANDOM PLAYER", recent:"RECENTLY VIEWED"
+};
+let current = "home";
+let squad = read("squad", {});
+let compareIds = read("compare", []);
+
+function layout(subtitle, html) {
+  panel.innerHTML = `<div class="fx-head"><h2>${titles[current]}</h2><div class="fx-muted">${subtitle}</div></div>${html}`;
+}
+function tile(id, title, description) {
+  return `<div class="fx-tile" data-go="${id}"><b>${title}</b><span>${description}</span></div>`;
+}
+function show(name) {
+  current = name;
+  panel.classList.add("active");
+  [".hero",".toolbar",".results-head","#grid",".pagination","footer"].forEach(selector => {
+    const el = $(selector);
+    if (el) el.style.display = "none";
+  });
+  document.querySelectorAll(".fx-nav").forEach(b => b.classList.toggle("active", b.dataset.fx === name));
+  render();
+}
+function showDatabase() {
+  panel.classList.remove("active");
+  [".hero",".toolbar",".results-head","#grid",".pagination","footer"].forEach(selector => {
+    const el = $(selector);
+    if (el) el.style.display = "";
+  });
+  const allButton = $('[data-tab="all"]');
+  if (allButton) allButton.click();
+}
+function home() {
+  layout("Your FIFA Mobile 18 database command centre.", `
+    <div class="fx-card"><div class="fx-muted">PLAYERS IN DATABASE</div>
+      <div style="font-size:38px;font-weight:900;color:var(--cyan)">${db().length.toLocaleString()}</div>
+    </div>
+    <div class="fx-grid">
+      ${tile("all","All players","Return to the complete player database")}
+      ${tile("compare","Compare players","Compare two player cards")}
+      ${tile("squad","Squad builder","Build and save your starting XI")}
+      ${tile("favorites","Favourites","Your saved players")}
+      ${tile("events","Events archive","Browse event cards")}
+      ${tile("filters","Advanced filters","Find players by their attributes")}
+      ${tile("calculator","OVR calculator","Estimate an average rating")}
+      ${tile("random","Random player","Discover a player")}
+      ${tile("recent","Recently viewed","See recently opened players")}
+    </div>`);
+  panel.querySelectorAll("[data-go]").forEach(b => b.onclick = () => b.dataset.go === "all" ? showDatabase() : show(b.dataset.go));
+}
+function compare() {
+  const oldA = findPlayer(compareIds[0]), oldB = findPlayer(compareIds[1]);
+  layout("Enter two exact player names, then compare their ratings.", `
+    <div class="fx-card fx-grid">
+      <input class="fx-input" id="fxCompareA" placeholder="First player" value="${esc(oldA?.name || "")}">
+      <input class="fx-input" id="fxCompareB" placeholder="Second player" value="${esc(oldB?.name || "")}">
+    </div>
+    <button class="fx-btn primary" id="fxCompareRun">Compare</button><div id="fxCompareResult" style="margin-top:12px"></div>`);
+  $("#fxCompareRun").onclick = () => {
+    const a = db().find(p => p.name.toLowerCase() === $("#fxCompareA").value.trim().toLowerCase());
+    const b = db().find(p => p.name.toLowerCase() === $("#fxCompareB").value.trim().toLowerCase());
+    if (!a || !b) { $("#fxCompareResult").textContent = "Player not found. Enter the exact player names."; return; }
+    compareIds = [a.id,b.id]; save("compare",compareIds);
+    const stats = ["pace","shooting","passing","dribbling","defending","physical"];
+    $("#fxCompareResult").innerHTML = `<div class="fx-grid">${playerCard(a)}${playerCard(b)}</div>
+      <div class="fx-card"><table class="fx-table"><tr><th>STAT</th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>
+      <tr><td>OVR</td><td>${a.ovr ?? "—"}</td><td>${b.ovr ?? "—"}</td></tr>
+      ${stats.map(k=>`<tr><td>${k.toUpperCase()}</td><td>${a.stats?.[k] ?? "—"}</td><td>${b.stats?.[k] ?? "—"}</td></tr>`).join("")}</table></div>`;
+  };
+}
+function favorites() {
+  const list = read("favorites",[]).map(findPlayer).filter(Boolean);
+  layout(`${list.length} saved players.`, `<div class="fx-grid">${list.length ? list.map(p=>`
+    <div class="fx-card">${playerCard(p)}<button class="fx-btn" data-remove="${esc(p.id)}">Remove</button></div>`).join("")
+    : `<div class="fx-card fx-muted">No favourites saved yet. Open a player card and use Add to favourites.</div>`}</div>`);
+  panel.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
+    save("favorites",read("favorites",[]).filter(id=>String(id)!==b.dataset.remove)); favorites();
+  });
+}
+const formations = {
+  "4-3-3":["GK","LB","CB","CB","RB","CM","CM","CM","LW","ST","RW"],
+  "4-4-2":["GK","LB","CB","CB","RB","LM","CM","CM","RM","ST","ST"],
+  "4-2-3-1":["GK","LB","CB","CB","RB","CDM","CDM","LM","CAM","RM","ST"],
+  "3-5-2":["GK","CB","CB","CB","LM","CM","CDM","CM","RM","ST","ST"]
+};
+function updateAverage() {
+  const selected = Object.values(squad).map(findPlayer).filter(Boolean);
+  const average = selected.length ? Math.round(selected.reduce((sum,p)=>sum+(Number(p.ovr)||0),0)/selected.length) : "—";
+  if ($("#fxSquadAverage")) $("#fxSquadAverage").textContent = `Squad average: ${average} · ${selected.length}/11 players`;
+}
+function squadPage() {
+  const formation = read("formation","4-3-3"), positions = formations[formation] || formations["4-3-3"];
+  layout("Choose a formation and enter exact player names. Your squad is saved on this device.", `
+    <div class="fx-card fx-row"><select class="fx-select" id="fxFormation" style="max-width:160px">
+      ${Object.keys(formations).map(f=>`<option ${f===formation?"selected":""}>${f}</option>`).join("")}
+    </select><button class="fx-btn" id="fxClearSquad">Clear squad</button></div>
+    <div class="fx-slots">${positions.map((pos,i)=>{const p=findPlayer(squad[i]);return `
+      <div class="fx-slot"><strong>${pos}</strong><input data-slot="${i}" placeholder="Player name" value="${esc(p?.name||"")}">
+      <small>${p?esc(p.ovr+" OVR"):"Empty"}</small></div>`;}).join("")}</div>
+    <div class="fx-card" id="fxSquadAverage" style="margin-top:12px"></div>`);
+  $("#fxFormation").onchange=()=>{save("formation",$("#fxFormation").value);squad={};save("squad",squad);squadPage();};
+  panel.querySelectorAll("[data-slot]").forEach(input=>input.onchange=()=>{
+    const p=db().find(x=>x.name.toLowerCase()===input.value.trim().toLowerCase());
+    if(p) squad[input.dataset.slot]=p.id; else delete squad[input.dataset.slot];
+    save("squad",squad);
+    input.nextElementSibling.textContent=p?`${p.ovr} OVR`:"No match";
+    updateAverage();
+  });
+  $("#fxClearSquad").onclick=()=>{squad={};save("squad",squad);squadPage();};
+  updateAverage();
+}
+function events() {
+  const groups = {};
+  db().forEach(p=>{if(p.event) groups[p.event]=(groups[p.event]||0)+1;});
+  const entries = Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0]));
+  layout(`${entries.length} events found in the database.`, `<div class="fx-grid">${entries.length ? entries.map(([name,count])=>`
+    <div class="fx-card"><b>${esc(name)}</b><p class="fx-muted">${count} cards</p><button class="fx-btn" data-event="${esc(name)}">View cards</button></div>`).join("")
+    : `<div class="fx-card fx-muted">No event information found in the player data.</div>`}</div><div id="fxEventResults" class="fx-grid"></div>`);
+  panel.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>{
+    $("#fxEventResults").innerHTML=db().filter(p=>p.event===b.dataset.event).slice(0,100).map(playerCard).join("");
+  });
+}
+function filters() {
+  const keys=["event","club","boost","pos","rarity"];
+  layout("Filter the database by player details and OVR.", `<div class="fx-card fx-grid">
+    ${keys.map(k=>`<div><label class="fx-muted">${k.toUpperCase()}</label><select class="fx-select" id="fx_${k}"><option value="">Any</option>
+      ${[...new Set(db().map(p=>p[k]).filter(Boolean))].sort().map(v=>`<option>${esc(v)}</option>`).join("")}</select></div>`).join("")}
+    <div><label class="fx-muted">MIN OVR</label><input class="fx-input" type="number" id="fx_min"></div>
+    <div><label class="fx-muted">MAX OVR</label><input class="fx-input" type="number" id="fx_max"></div>
+  </div><div class="fx-row"><button class="fx-btn primary" id="fxFilterRun">Apply filters</button><button class="fx-btn" id="fxFilterReset">Reset</button></div>
+  <div id="fxFilterResults" class="fx-grid" style="margin-top:12px"></div>`);
+  $("#fxFilterRun").onclick=()=>{
+    const result=db().filter(p=>keys.every(k=>!$("#fx_"+k).value||String(p[k]||"")===$("#fx_"+k).value)
+      &&(!$("#fx_min").value||(Number(p.ovr)||0)>=Number($("#fx_min").value))
+      &&(!$("#fx_max").value||(Number(p.ovr)||0)<=Number($("#fx_max").value)));
+    $("#fxFilterResults").innerHTML=`<div class="fx-muted" style="grid-column:1/-1">${result.length.toLocaleString()} matches · showing up to 100</div>`+result.slice(0,100).map(playerCard).join("");
+  };
+  $("#fxFilterReset").onclick=()=>{panel.querySelectorAll("select,input").forEach(el=>el.value="");$("#fxFilterResults").innerHTML="";};
+}
+function calculator() {
+  const stats=["pace","shooting","passing","dribbling","defending","physical"];
+  layout("Enter attributes to calculate their average. This is an estimate, not EA's official OVR formula.", `
+    <div class="fx-card fx-grid">${stats.map(k=>`<div><label class="fx-muted">${k.toUpperCase()}</label><input class="fx-input" type="number" min="1" max="200" id="fxstat_${k}" placeholder="Rating"></div>`).join("")}</div>
+    <div class="fx-card"><div class="fx-muted">ESTIMATED AVERAGE</div><div id="fxCalcResult" style="font-size:35px;font-weight:900;color:var(--cyan)">—</div>
+    <button class="fx-btn primary" id="fxCalculate">Calculate</button> <button class="fx-btn" id="fxCalcClear">Clear</button></div>`);
+  $("#fxCalculate").onclick=()=>{
+    const values=stats.map(k=>$("#fxstat_"+k).value).filter(v=>v!=="").map(Number).filter(Number.isFinite);
+    $("#fxCalcResult").textContent=values.length?`${Math.round(values.reduce((a,b)=>a+b,0)/values.length)} OVR (estimate)`:"Enter at least one stat";
+  };
+  $("#fxCalcClear").onclick=()=>{stats.forEach(k=>$("#fxstat_"+k).value="");$("#fxCalcResult").textContent="—";};
+}
+function randomPlayer() {
+  layout("Discover a random player from the full database.", `<div class="fx-card"><div id="fxRandomResult" class="fx-muted" style="min-height:75px">Press the button to pick a player.</div>
+    <button class="fx-btn primary" id="fxPickRandom">Pick random player</button></div>`);
+  $("#fxPickRandom").onclick=()=>{
+    const p=db()[Math.floor(Math.random()*db().length)];
+    $("#fxRandomResult").innerHTML=p?playerCard(p):"No players loaded.";
+  };
+}
+function recent() {
+  const list=read("recent",[]).map(findPlayer).filter(Boolean);
+  layout(`${list.length} recently viewed players.`, `<div class="fx-grid">${list.length?list.map(playerCard).join(""):`<div class="fx-card fx-muted">Open player cards to build your history.</div>`}</div>
+    <button class="fx-btn" id="fxClearRecent">Clear history</button>`);
+  $("#fxClearRecent").onclick=()=>{save("recent",[]);recent();};
+}
+const views={home,compare,favorites,squad:squadPage,events,filters,calculator,random:randomPlayer,recent};
+function render() {
+  if(!db().length){layout("Waiting for players.json to load.",`<div class="fx-card fx-muted">The tools will appear when the player database has loaded.</div>`);return;}
+  (views[current]||home)();
+}
+nav.addEventListener("click",e=>{
+  const b=e.target.closest("[data-fx]");
+  if(!b)return;
+  if(b.dataset.fx==="all")showDatabase();else show(b.dataset.fx);
+});
+
+// Restore the database view before the original app.js tab handler runs.
+document.addEventListener("click",e=>{
+  const tab=e.target.closest("[data-tab]");
+  if(tab && panel.classList.contains("active")){
+    panel.classList.remove("active");
+    [".hero",".toolbar",".results-head","#grid",".pagination","footer"].forEach(s=>{const el=$(s);if(el)el.style.display="";});
   }
+},true);
+
+// Track recently opened players and add a favourite action to the player modal.
+const modalContent=$("#modalContent");
+function addModalTools(){
+  const modal=$("#modal");
+  if(!modal || !modal.classList.contains("show") || !modalContent)return;
+  const heading=modalContent.querySelector("h2");
+  if(!heading || modalContent.querySelector(".fx-modal-tools"))return;
+  const p=db().find(x=>x.name===heading.textContent);
+  if(!p)return;
+  const history=read("recent",[]).filter(id=>String(id)!==String(p.id));
+  history.unshift(p.id);save("recent",history.slice(0,30));
+  const tools=document.createElement("div");
+  tools.className="fx-modal-tools fx-row";
+  tools.style.marginTop="12px";
+  tools.innerHTML=`<button class="fx-btn primary" id="fxModalFav">${read("favorites",[]).some(id=>String(id)===String(p.id))?"★ Remove favourite":"☆ Add to favourites"}</button>
+    <button class="fx-btn" id="fxModalCompare">Add to comparison</button>`;
+  const target=modalContent.querySelector(".detail>div:last-child")||modalContent;
+  target.appendChild(tools);
+  $("#fxModalFav").onclick=()=>{
+    let list=read("favorites",[]);
+    list=list.some(id=>String(id)===String(p.id))?list.filter(id=>String(id)!==String(p.id)):[p.id,...list];
+    save("favorites",list);
+    $("#fxModalFav").textContent=list.some(id=>String(id)===String(p.id))?"★ Remove favourite":"☆ Add to favourites";
+  };
+  $("#fxModalCompare").onclick=()=>{
+    compareIds=[...compareIds.filter(id=>String(id)!==String(p.id)),p.id].slice(-2);
+    save("compare",compareIds);
+    $("#fxModalCompare").textContent="Added to comparison";
+  };
+}
+if(modalContent)new MutationObserver(addModalTools).observe(modalContent,{childList:true,subtree:true});
+
+show("home");
+const wait=setInterval(()=>{
+  if(db().length){clearInterval(wait);render();}
+},250);
+setTimeout(()=>clearInterval(wait),20000);
 })();

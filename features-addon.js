@@ -285,3 +285,14 @@ const wait=setInterval(()=>{
 },250);
 setTimeout(()=>clearInterval(wait),20000);
 })();
+(() => {
+  const removeEvents = () => {
+    document.querySelectorAll('[data-fx="events"], [data-go="events"]')
+      .forEach(el => el.remove());
+  };
+  removeEvents();
+  new MutationObserver(removeEvents).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
